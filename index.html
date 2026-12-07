@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>نسخ تجريبية - 3 مكان</title>
+<style>
+:root{--bg:#0b0b0d;--card:#17171c;--line:#26262e;--red:#e11d2e;--gold:#f5b72c;--txt:#f4f4f6;--mut:#a3a3ae}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font-family:"Segoe UI","Noto Sans Arabic",Tahoma,sans-serif;line-height:1.6}
+.wrap{width:min(1080px,100% - 28px);margin:0 auto;padding:28px 0 60px}
+h1{font-size:24px;margin:0 0 6px}
+p.sub{color:var(--mut);margin:0 0 20px;font-size:14.5px}
+input{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--txt);font-size:15px;font-family:inherit;margin-bottom:16px}
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+th,td{text-align:right;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{color:var(--gold);font-size:13px;font-weight:700;position:sticky;top:0;background:var(--bg)}
+td.n{font-weight:700}
+td.n a:hover{color:var(--gold)}
+td.ph{color:var(--mut);font-variant-numeric:tabular-nums}
+td.rt small{color:var(--mut)}
+a.go{display:inline-block;background:linear-gradient(135deg,var(--red),#b3101e);color:#fff;padding:6px 14px;border-radius:999px;font-size:13px;font-weight:700;text-decoration:none}
+@media(max-width:640px){th:nth-child(5),td:nth-child(5){display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <h1>النسخ التجريبية</h1>
+ <p class="sub">3 صفحة. كل رابط بيفتح نسخة بالمكان والمنطقة ورقم واتساب بتاع المكان. الصفحات دي <b>noindex</b> ومش هتظهر في جوجل.</p>
+ <input id="q" placeholder="ابحث بالاسم أو المنطقة أو النوع..." oninput="f()">
+ <table id="t"><thead><tr><th>الاسم</th><th>النوع</th><th>المنطقة</th><th>التليفون</th><th>التقييم</th><th></th></tr></thead>
+ <tbody>
+<tr>
+   <td class="n"><a href="sites/alnour-auto/" target="_blank" rel="noopener">مركز النور لصيانة السيارات</a></td>
+   <td>مركز صيانة سيارات</td>
+   <td>مدينة نصر</td>
+   <td dir="ltr" class="ph">01012345678</td>
+   <td class="rt">4.5 <small>(87)</small></td>
+   <td><a class="go" href="sites/alnour-auto/" target="_blank" rel="noopener">افتح</a></td>
+  </tr>
+<tr>
+   <td class="n"><a href="sites/lamaa-wash/" target="_blank" rel="noopener">مغسلة لامعة للسيارات</a></td>
+   <td>غسيل سيارات</td>
+   <td>المعادي</td>
+   <td dir="ltr" class="ph">01198765432</td>
+   <td class="rt"></td>
+   <td><a class="go" href="sites/lamaa-wash/" target="_blank" rel="noopener">افتح</a></td>
+  </tr>
+<tr>
+   <td class="n"><a href="sites/amana-electric/" target="_blank" rel="noopener">كهرباء سيارات الأمانة</a></td>
+   <td>كهرباء سيارات</td>
+   <td>شبرا الخيمة</td>
+   <td dir="ltr" class="ph">+201012345678</td>
+   <td class="rt">4.8 <small>(21)</small></td>
+   <td><a class="go" href="sites/amana-electric/" target="_blank" rel="noopener">افتح</a></td>
+  </tr>
+ </tbody></table>
+</div>
+<script>
+function f(){var q=document.getElementById('q').value.trim();var rows=document.querySelectorAll('#t tbody tr');for(var i=0;i<rows.length;i++){rows[i].style.display=rows[i].innerText.indexOf(q)>-1?'':'none';}}
+</script>
+</body>
+</html>
