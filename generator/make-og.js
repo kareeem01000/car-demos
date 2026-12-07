@@ -12,10 +12,14 @@ const { execFileSync } = require('child_process');
 
 const AR2LAT = { 'ا': 'a', 'أ': 'a', 'إ': 'e', 'آ': 'a', 'ب': 'b', 'ت': 't', 'ث': 'th', 'ج': 'g', 'ح': 'h', 'خ': 'kh', 'د': 'd', 'ذ': 'z', 'ر': 'r', 'ز': 'z', 'س': 's', 'ش': 'sh', 'ص': 's', 'ض': 'd', 'ط': 't', 'ظ': 'z', 'ع': 'a', 'غ': 'gh', 'ف': 'f', 'ق': 'q', 'ك': 'k', 'ل': 'l', 'م': 'm', 'ن': 'n', 'ه': 'h', 'و': 'w', 'ي': 'y', 'ى': 'a', 'ة': 'a', 'ء': '', 'ئ': 'e', 'ؤ': 'o', ' ': '-', '-': '-' };
 const slugify = (lead, i) => {
-  const ascii = String(lead.id || lead.name || '').toLowerCase().split('')
+  const clean = (raw) => String(raw || '').toLowerCase().split('')
     .map((c) => (AR2LAT[c] !== undefined ? AR2LAT[c] : c)).join('')
     .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-  return ascii.length >= 3 ? ascii.slice(0, 60) : 'demo-' + (i + 1);
+  for (const raw of [lead.id, lead.name]) {
+    const s = clean(raw);
+    if (s.length >= 3) return s.slice(0, 60).replace(/-+$/, '');
+  }
+  return 'demo-' + (i + 1);
 };
 const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 

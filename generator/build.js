@@ -34,13 +34,15 @@ const esc = (s) => String(s == null ? '' : s)
 const AR2LAT = { 'ا': 'a', 'أ': 'a', 'إ': 'e', 'آ': 'a', 'ب': 'b', 'ت': 't', 'ث': 'th', 'ج': 'g', 'ح': 'h', 'خ': 'kh', 'د': 'd', 'ذ': 'z', 'ر': 'r', 'ز': 'z', 'س': 's', 'ش': 'sh', 'ص': 's', 'ض': 'd', 'ط': 't', 'ظ': 'z', 'ع': 'a', 'غ': 'gh', 'ف': 'f', 'ق': 'q', 'ك': 'k', 'ل': 'l', 'م': 'm', 'ن': 'n', 'ه': 'h', 'و': 'w', 'ي': 'y', 'ى': 'a', 'ة': 'a', 'ء': '', 'ئ': 'e', 'ؤ': 'o', 'ﻻ': 'la', '،': '-', ' ': '-', '-': '-' };
 
 function slugify(lead, index) {
-  const raw = String(lead.id || lead.name || '');
-  const ascii = raw.toLowerCase()
+  const clean = (raw) => String(raw || '').toLowerCase()
     .split('').map((ch) => (AR2LAT[ch] !== undefined ? AR2LAT[ch] : ch)).join('')
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
-  if (ascii.length >= 3) return ascii.slice(0, 60);
-  // Arabic name that transliterated to nothing useful: fall back to a stable id
+  // prefer the lead's id, then its name, then a stable fallback
+  for (const raw of [lead.id, lead.name]) {
+    const s = clean(raw);
+    if (s.length >= 3) return s.slice(0, 60).replace(/-+$/, '');
+  }
   return 'demo-' + (index + 1);
 }
 
@@ -210,19 +212,24 @@ const CATS = {
 };
 
 function pickCategory(lead) {
-  const c = String(lead.category || '').toLowerCase();
-  const n = String(lead.name || '').toLowerCase();
-  const hay = c + ' ' + n;
-  const has = (...w) => w.some((x) => hay.includes(x));
-  if (has('غسيل', 'مغسلة', 'wash', 'car wash', 'تنظيف', 'detailing', 'تلميع')) return CATS.wash;
-  if (has('تكييف', 'فريون', 'air con', 'a/c', 'ac ')) return CATS.ac;
-  if (has('كهربا', 'كهرباء', 'electric', 'بطاريات', 'battery')) return CATS.electric;
-  if (has('سمكرة', 'دوكو', 'دهان', 'body', 'paint', 'dent')) return CATS.body;
-  if (has('كاوتش', 'إطارات', 'اطارات', 'tire', 'tyre', 'wheel', 'ترصيص')) return CATS.tires;
-  if (has('زيت', 'زيوت', 'oil', 'lube', 'فلاتر')) return CATS.oil;
-  if (has('قطع غيار', 'spare', 'parts', 'اكسسوار', 'accessor')) return CATS.parts;
-  if (has('صيانة', 'ميكانيكا', 'mechanic', 'workshop', 'service', 'مركز', 'ورشة', 'جراج')) return CATS.mechanic;
-  return CATS.general;
+  // the declared category wins; the business name is only a fallback, because a
+  // name like "مركز صيانة ... والتكييف" would otherwise be filed under AC
+  const match = (hay) => {
+    if (!hay) return null;
+    const has = (...w) => w.some((x) => hay.includes(x));
+    if (has('غسيل', 'مغسلة', 'wash', 'تنظيف', 'detailing', 'تلميع')) return CATS.wash;
+    if (has('تكييف', 'فريون', 'air con', 'a/c')) return CATS.ac;
+    if (has('كهربا', 'كهرباء', 'electric', 'بطاريات', 'battery')) return CATS.electric;
+    if (has('سمكرة', 'دوكو', 'دهان', 'body', 'paint', 'dent')) return CATS.body;
+    if (has('كاوتش', 'إطارات', 'اطارات', 'tire', 'tyre', 'ترصيص')) return CATS.tires;
+    if (has('زيت', 'زيوت', 'oil', 'lube', 'فلاتر')) return CATS.oil;
+    if (has('قطع غيار', 'spare', 'parts', 'اكسسوار', 'accessor')) return CATS.parts;
+    if (has('صيانة', 'ميكانيكا', 'mechanic', 'workshop', 'service', 'مركز', 'ورشة', 'جراج')) return CATS.mechanic;
+    return null;
+  };
+  return match(String(lead.category || '').toLowerCase())
+    || match(String(lead.name || '').toLowerCase())
+    || CATS.general;
 }
 
 /* ---------- icons ---------- */
@@ -434,7 +441,13 @@ footer b{color:#d9d9e0}
 `;
 
 function page(lead, cat, slug, allSlugs) {
-  const wa = intl(lead.whatsapp || lead.phone);
+  // WhatsApp only when we have a whatsapp number, or a phone that is actually a
+  // mobile: a landline 02xxxxxxx is not on WhatsApp and the button would dead-end
+  let wa = intl(lead.whatsapp);
+  if (!wa) {
+    const p = intl(lead.phone);
+    if (/^20(10|11|12|15)\d{8}$/.test(p)) wa = p;
+  }
   const tel = intl(lead.phone || lead.whatsapp);
   const telPretty = prettyPhone(lead.phone || lead.whatsapp);
   const waText = encodeURIComponent(lead._waMsg);
@@ -504,6 +517,7 @@ ${BASE ? `<meta property="og:image" content="${BASE}/assets/og/${slug}.jpg">
    <div class="cta">
     ${wa ? `<a class="btn btn-wa" href="https://wa.me/${wa}?text=${waText}" target="_blank" rel="noopener">${waIcon}كلمنا على واتساب</a>` : ''}
     ${tel ? `<a class="btn btn-line" href="tel:+${tel}"><bdi dir="ltr">${esc(telPretty)}</bdi></a>` : ''}
+    ${!wa && !tel && lead.map_url ? `<a class="btn btn-red" href="${esc(lead.map_url)}" target="_blank" rel="noopener">شوف المكان على الخريطة</a>` : ''}
    </div>
    <div class="facts">
     ${lead.area ? `<span><b>${esc(lead.area)}</b></span>` : ''}
