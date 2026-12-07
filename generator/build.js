@@ -495,7 +495,7 @@ function page(lead, cat, slug, allSlugs) {
   const waText = encodeURIComponent(lead._waMsg);
   const hasRating = lead.rating != null && String(lead.rating).trim() !== '' && Number(lead.rating) > 0;
   const reviews = lead.reviews != null && String(lead.reviews).trim() !== '' ? Number(lead.reviews) : null;
-  const title = `${lead.name}${lead.area ? ' | ' + lead.area : ''}${lead.category ? ' | ' + lead.category : ''}`;
+  const title = `${lead.name}${lead.area ? ' | ' + lead.area : ''} | ${cat.label}`;
   const desc = `${lead.name}${lead.area ? ' - ' + lead.area : ''}. ${cat.sub}`;
 
   // ratings are null on nearly every lead: an empty star row is worse than none,
@@ -553,7 +553,7 @@ ${BASE ? `<meta property="og:image" content="${BASE}/assets/og/${slug}.jpg">
 <section class="hero">
  <div class="wrap">
   <div>
-   ${lead.area ? `<span class="pill">${esc(lead.area)}${lead.category ? ' · ' + esc(lead.category) : ''}</span>` : `<span class="pill">${esc(cat.label)}</span>`}
+   <span class="pill">${lead.area ? esc(lead.area) + ' · ' : ''}${esc(cat.label)}</span>
    <h1>${esc(cat.head[0])} <em>${esc(cat.head[1])}</em></h1>
    <p>${esc(lead.name)}${lead.area ? ' في ' + esc(lead.area) : ''}. ${esc(cat.sub)}</p>
    <div class="cta">
@@ -631,7 +631,7 @@ ${BASE ? `<meta property="og:image" content="${BASE}/assets/og/${slug}.jpg">
 
 <footer>
  <div class="wrap">
-  <div><b>${esc(lead.name)}</b>${lead.area ? ' · ' + esc(lead.area) : ''}${lead.category ? ' · ' + esc(lead.category) : ''}</div>
+  <div><b>${esc(lead.name)}</b>${lead.area ? ' · ' + esc(lead.area) : ''} · ${esc(cat.label)}</div>
   <div>صفحة نموذجية من تصميم ${AUTHOR.name} · <a href="https://wa.me/${AUTHOR.wa}" target="_blank" rel="noopener">${AUTHOR.phone}</a></div>
  </div>
 </footer>
