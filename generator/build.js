@@ -664,7 +664,7 @@ function indexPage(rows) {
 
   const tr = rows.map((r, i) => `<tr>
    <td class="ix">${i + 1}</td>
-   <td class="n"><a href="sites/${r.slug}/" target="_blank" rel="noopener">${esc(r.lead.name)}</a></td>
+   <td class="n"><a href="sites/${r.slug}/" target="_blank" rel="noopener">${esc(r.lead.name)}</a><span class="ph2" dir="ltr">${esc(r.phone || '')}</span></td>
    <td class="cat">${esc(r.cat.label)}</td>
    <td class="ar">${esc(r.lead.area || '')}</td>
    <td dir="ltr" class="ph">${esc(r.phone || '')}</td>
@@ -700,21 +700,22 @@ td.n a{color:#f4f4f6}
 td.n a:hover{color:var(--gold)}
 td.cat,td.ar{color:#b9b9c4;font-size:13px}
 td.ph{color:var(--mut);font-variant-numeric:tabular-nums;white-space:nowrap;font-size:13px}
+td.n{overflow-wrap:anywhere}
+.ph2{display:none}
 .chip{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:700;white-space:nowrap}
 .g1{background:rgba(225,29,46,.16);color:#ff8b95;border-color:rgba(225,29,46,.5)}
 .g2{background:rgba(245,183,44,.14);color:#f5b72c;border-color:rgba(245,183,44,.45)}
 .g3{background:rgba(255,255,255,.06);color:#a3a3ae;border-color:var(--line)}
 .g4{background:rgba(31,168,85,.13);color:#4fd07f;border-color:rgba(31,168,85,.4)}
 a.go{display:inline-block;background:linear-gradient(135deg,var(--red),#b3101e);color:#fff;padding:6px 13px;border-radius:999px;font-size:12.5px;font-weight:700;white-space:nowrap}
-@media(max-width:700px){
- th:nth-child(3),td:nth-child(3){display:none}
- th,td{padding:9px 5px;font-size:13px}
- td.n{max-width:150px}
- td.ix{width:24px;font-size:12px}
-}
-@media(max-width:430px){
- th:nth-child(4),td:nth-child(4){display:none}
- td.ph{font-size:12px}
+@media(max-width:760px){
+ table{table-layout:fixed;width:100%}
+ th:nth-child(1),td:nth-child(1),th:nth-child(3),td:nth-child(3),th:nth-child(4),td:nth-child(4),th:nth-child(5),td:nth-child(5){display:none}
+ th,td{padding:10px 4px;font-size:13px}
+ th:nth-child(2){width:auto}th:nth-child(6){width:84px}th:nth-child(7){width:64px}
+ .ph2{display:block;font-size:12px;color:var(--mut);font-weight:400;margin-top:2px}
+ .chip{font-size:10.5px;padding:2px 7px}
+ a.go{padding:6px 10px;font-size:12px}
 }
 </style>
 </head>
