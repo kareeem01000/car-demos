@@ -8,14 +8,14 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const { execFileSync } = require('child_process');
+const { execFile } = require('child_process');
 
 const AR2LAT = { 'ا': 'a', 'أ': 'a', 'إ': 'e', 'آ': 'a', 'ب': 'b', 'ت': 't', 'ث': 'th', 'ج': 'g', 'ح': 'h', 'خ': 'kh', 'د': 'd', 'ذ': 'z', 'ر': 'r', 'ز': 'z', 'س': 's', 'ش': 'sh', 'ص': 's', 'ض': 'd', 'ط': 't', 'ظ': 'z', 'ع': 'a', 'غ': 'gh', 'ف': 'f', 'ق': 'q', 'ك': 'k', 'ل': 'l', 'م': 'm', 'ن': 'n', 'ه': 'h', 'و': 'w', 'ي': 'y', 'ى': 'a', 'ة': 'a', 'ء': '', 'ئ': 'e', 'ؤ': 'o', ' ': '-', '-': '-' };
 const slugify = (lead, i) => {
   const clean = (raw) => String(raw || '').toLowerCase().split('')
     .map((c) => (AR2LAT[c] !== undefined ? AR2LAT[c] : c)).join('')
     .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-  for (const raw of [lead.id, lead.name]) {
+  for (const raw of [lead.name, lead.id]) {
     const s = clean(raw);
     if (s.length >= 3) return s.slice(0, 60).replace(/-+$/, '');
   }
@@ -60,32 +60,57 @@ function main() {
   const tmp = path.join(outDir, '.ogtmp');
   fs.mkdirSync(tmp, { recursive: true });
 
-  // category table is shared with build.js: re-require it by re-parsing build.js
-  const src = fs.readFileSync(path.join(__dirname, 'build.js'), 'utf8');
-  const catFn = new Function('require', src.slice(src.indexOf('const CATS ='), src.indexOf('/* ---------- icons ---------- */')) + '\nreturn pickCategory;');
+  // slugs come from build.js so the image name always matches the page path
+  const slugFile = path.join(outDir, 'slugs.json');
+  const slugMap = fs.existsSync(slugFile) ? JSON.parse(fs.readFileSync(slugFile, 'utf8')) : {};
 
-  const pickCategory = catFn(require);
+  const src = fs.readFileSync(path.join(__dirname, 'build.js'), 'utf8');
+  const pickCategory = new Function('require',
+    src.slice(src.indexOf('const CATS ='), src.indexOf('/* ---------- icons ---------- */')) + '\nreturn pickCategory;')(require);
+
+  const jobs = [];
   const seen = new Map();
-  let n = 0;
   for (let i = 0; i < leads.length; i++) {
     const lead = leads[i];
     if (!lead || !lead.name) continue;
-    let slug = slugify(lead, i);
-    const k = (seen.get(slug) || 0) + 1;
-    seen.set(slug, k);
-    if (k > 1) slug = `${slug}-${k}`;
+    let slug = slugMap[lead.id];
+    if (!slug) {
+      slug = slugify(lead, i);
+      const k = (seen.get(slug) || 0) + 1;
+      seen.set(slug, k);
+      if (k > 1) slug = `${slug}-${k}`;
+    }
     const html = path.resolve(tmp, slug + '.html');
     fs.writeFileSync(html, card(lead, pickCategory(lead)));
-    const png = path.resolve(ogDir, slug + '.png');
     const jpg = path.resolve(ogDir, slug + '.jpg');
-    execFileSync('google-chrome', ['--headless=new', '--no-sandbox', '--disable-gpu', '--hide-scrollbars',
-      '--window-size=1200,630', '--virtual-time-budget=1500', `--screenshot=${png}`, 'file://' + html], { stdio: ['ignore','ignore','pipe'] });
-    execFileSync('python3', ['-c', `from PIL import Image;import sys;Image.open(sys.argv[1]).convert('RGB').save(sys.argv[2],'JPEG',quality=82,optimize=True,progressive=True)`, png, jpg]);
-    fs.unlinkSync(png);
-    n++;
+    if (fs.existsSync(jpg)) continue;   // already rendered: makes a rerun a resume
+    jobs.push({ html, png: path.resolve(ogDir, slug + '.png'), jpg });
   }
-  fs.rmSync(tmp, { recursive: true, force: true });
-  console.log(`wrote ${n} og images -> ${ogDir}`);
+
+  const shoot = ({ html, png, jpg }) => new Promise((resolve, reject) => {
+    execFile('google-chrome', ['--headless=new', '--no-sandbox', '--disable-gpu', '--hide-scrollbars',
+      '--window-size=1200,630', '--virtual-time-budget=1200', `--screenshot=${png}`, 'file://' + html],
+      { timeout: 60000 }, (err) => {
+        if (err) return reject(err);
+        execFile('python3', ['-c', "from PIL import Image;import sys;Image.open(sys.argv[1]).convert('RGB').save(sys.argv[2],'JPEG',quality=82,optimize=True,progressive=True)", png, jpg], (e2) => {
+          if (e2) return reject(e2);
+          fs.unlinkSync(png);
+          resolve();
+        });
+      });
+  });
+
+  (async () => {
+    const CONC = 6;
+    let done = 0;
+    for (let i = 0; i < jobs.length; i += CONC) {
+      await Promise.all(jobs.slice(i, i + CONC).map(shoot));
+      done += Math.min(CONC, jobs.length - i);
+      if (done % 40 === 0) console.log(`  ${done}/${jobs.length}`);
+    }
+    fs.rmSync(tmp, { recursive: true, force: true });
+    console.log(`wrote ${done} og images -> ${ogDir}`);
+  })();
 }
 
 main();

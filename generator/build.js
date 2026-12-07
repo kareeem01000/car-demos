@@ -39,7 +39,7 @@ function slugify(lead, index) {
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
   // prefer the lead's id, then its name, then a stable fallback
-  for (const raw of [lead.id, lead.name]) {
+  for (const raw of [lead.name, lead.id]) {
     const s = clean(raw);
     if (s.length >= 3) return s.slice(0, 60).replace(/-+$/, '');
   }
@@ -194,6 +194,36 @@ const CATS = {
       { t: 'استشارة قطعة', d: 'اسأل قبل ما تشتري عشان تتأكد من المقاس.', i: 'search' },
     ],
   },
+  suspension: {
+    label: 'عفشة ومساعدين',
+    head: ['عفشة', 'عربيتك'],
+    sub: 'مساعدين، سوست، مقصات، وضبط زوايا.',
+    about: 'المكان شغال في عفشة السيارات: مساعدين وسوست ومقصات وبوشنجات، مع ضبط الزوايا. قولنا نوع العربية والعرض اللي عندك على واتساب.',
+    wa: 'عايز أظبط عفشة العربية',
+    services: [
+      { t: 'مساعدين', d: 'فحص وتغيير المساعدين الأمامي والخلفي.', i: 'susp' },
+      { t: 'سوست', d: 'تغيير السوست وضبط ارتفاع العربية.', i: 'susp' },
+      { t: 'مقصات وبوشنجات', d: 'تغيير المقصات والجلود والبوشنجات.', i: 'gear' },
+      { t: 'ضبط زوايا', d: 'ضبط زوايا العجل بعد شغل العفشة.', i: 'balance' },
+      { t: 'فحص العفشة', d: 'كشف كامل على العفشة قبل أي شغل.', i: 'diag' },
+      { t: 'صوت وطرقعة', d: 'تحديد مصدر الطرقعة في العفشة وإصلاحه.', i: 'search' },
+    ],
+  },
+  accessories: {
+    label: 'اكسسوارات سيارات',
+    head: ['اكسسوارات', 'عربيتك'],
+    sub: 'كماليات، فرش، كشافات، وعزل حراري.',
+    about: 'المكان بيوفر اكسسوارات وكماليات للسيارات: فرش، كشافات، سنتر لوك، وعزل حراري. ابعث نوع العربية على واتساب وإحنا نقولك المتاح.',
+    wa: 'عايز أسأل عن اكسسوارات لعربيتي',
+    services: [
+      { t: 'فرش وكراسي', d: 'فرش جلد وقماش وتجليد الكراسي.', i: 'seat' },
+      { t: 'كشافات وليدات', d: 'تركيب كشافات وليدات وإنارة إضافية.', i: 'bulb' },
+      { t: 'عزل حراري', d: 'عزل حرارة وضوضاء للكابينة.', i: 'shield' },
+      { t: 'سنتر لوك وإنذار', d: 'تركيب سنتر لوك وجهاز إنذار.', i: 'bolt' },
+      { t: 'كاميرات وحساسات', d: 'تركيب كاميرا خلفية وحساسات ركن.', i: 'light' },
+      { t: 'كماليات', d: 'كماليات داخلية وخارجية حسب المتاح.', i: 'star' },
+    ],
+  },
   general: {
     label: 'خدمات سيارات',
     head: ['خدمة', 'عربيتك'],
@@ -227,7 +257,19 @@ function pickCategory(lead) {
     if (has('صيانة', 'ميكانيكا', 'mechanic', 'workshop', 'service', 'مركز', 'ورشة', 'جراج')) return CATS.mechanic;
     return null;
   };
-  return match(String(lead.category || '').toLowerCase())
+  const slug = String(lead.category || '').toLowerCase().trim().replace(/[\s-]+/g, '_');
+  const bySlug = {
+    car_workshop: CATS.mechanic, mechanic: CATS.mechanic, workshop: CATS.mechanic,
+    car_wash: CATS.wash, wash: CATS.wash, car_washing: CATS.wash,
+    tire_shop: CATS.tires, tires: CATS.tires, tyre_shop: CATS.tires,
+    auto_electrical: CATS.electric, electrical: CATS.electric, electrician: CATS.electric,
+    car_accessories: CATS.accessories, accessories: CATS.accessories,
+    body_shop: CATS.body, body: CATS.body, paint: CATS.body,
+    suspension: CATS.suspension,
+    oil_change: CATS.oil, oil: CATS.oil,
+  };
+  return bySlug[slug]
+    || match(slug.replace(/_/g, ' '))
     || match(String(lead.name || '').toLowerCase())
     || CATS.general;
 }
@@ -456,9 +498,9 @@ function page(lead, cat, slug, allSlugs) {
   const title = `${lead.name}${lead.area ? ' | ' + lead.area : ''}${lead.category ? ' | ' + lead.category : ''}`;
   const desc = `${lead.name}${lead.area ? ' - ' + lead.area : ''}. ${cat.sub}`;
 
-  const ratingFact = hasRating
-    ? `<span>${icon('star')}<b>${Number(lead.rating).toFixed(1)}</b> على جوجل${reviews ? ` (${reviews} مراجعة)` : ''}</span>`
-    : '';
+  // ratings are null on nearly every lead: an empty star row is worse than none,
+  // so the rating is never rendered
+  const ratingFact = '';
 
   const addressLine = lead.address ? `<p>${esc(lead.address)}</p>` : `<p>${esc(lead.area || '')}</p>`;
   const mapBtn = lead.map_url
@@ -561,7 +603,6 @@ ${BASE ? `<meta property="og:image" content="${BASE}/assets/og/${slug}.jpg">
     ${lead.area ? `<dt>المنطقة</dt><dd>${esc(lead.area)}</dd>` : ''}
     ${lead.address ? `<dt>العنوان</dt><dd>${esc(lead.address)}</dd>` : ''}
     ${telPretty ? `<dt>التواصل</dt><dd dir="ltr" style="text-align:right">${esc(telPretty)}</dd>` : ''}
-    ${ratingFact ? `<dt>على جوجل</dt><dd>${Number(lead.rating).toFixed(1)}${reviews ? ` من ${reviews} مراجعة` : ''}</dd>` : ''}
    </dl>
   </div>
  </div>
@@ -606,13 +647,28 @@ ${BASE ? `<meta property="og:image" content="${BASE}/assets/og/${slug}.jpg">
 
 /* ---------- index ---------- */
 
+const GROUP_META = {
+  1: { label: 'مفيش موقع', cls: 'g1' },
+  2: { label: 'سوشيال بس', cls: 'g2' },
+  3: { label: 'مش معروف', cls: 'g3' },
+  4: { label: 'عنده موقع', cls: 'g4' },
+};
+
 function indexPage(rows) {
-  const tr = rows.map((r) => `<tr>
+  const counts = {};
+  rows.forEach((r) => { counts[r.group] = (counts[r.group] || 0) + 1; });
+  const legend = [1, 2, 3, 4]
+    .filter((g) => counts[g])
+    .map((g) => `<span class="lg ${GROUP_META[g].cls}">${GROUP_META[g].label} <b>${counts[g]}</b></span>`)
+    .join('');
+
+  const tr = rows.map((r, i) => `<tr>
+   <td class="ix">${i + 1}</td>
    <td class="n"><a href="sites/${r.slug}/" target="_blank" rel="noopener">${esc(r.lead.name)}</a></td>
-   <td>${esc(r.lead.category || '')}</td>
-   <td>${esc(r.lead.area || '')}</td>
+   <td class="cat">${esc(r.cat.label)}</td>
+   <td class="ar">${esc(r.lead.area || '')}</td>
    <td dir="ltr" class="ph">${esc(r.phone || '')}</td>
-   <td class="rt">${r.lead.rating ? esc(r.lead.rating) : ''}${r.lead.reviews ? ` <small>(${esc(r.lead.reviews)})</small>` : ''}</td>
+   <td><span class="chip ${GROUP_META[r.group].cls}">${GROUP_META[r.group].label}</span></td>
    <td><a class="go" href="sites/${r.slug}/" target="_blank" rel="noopener">افتح</a></td>
   </tr>`).join('\n');
 
@@ -624,32 +680,51 @@ function indexPage(rows) {
 <meta name="robots" content="noindex,nofollow,noarchive">
 <title>نسخ تجريبية - ${rows.length} مكان</title>
 <style>
-:root{--bg:#0b0b0d;--card:#17171c;--line:#26262e;--red:#e11d2e;--gold:#f5b72c;--txt:#f4f4f6;--mut:#a3a3ae}
+:root{--bg:#0b0b0d;--card:#17171c;--line:#26262e;--red:#e11d2e;--gold:#f5b72c;--txt:#f4f4f6;--mut:#a3a3ae;--green:#1fa855}
 *{box-sizing:border-box}
 a{color:inherit;text-decoration:none}
 body{margin:0;background:var(--bg);color:var(--txt);font-family:"Segoe UI","Noto Sans Arabic",Tahoma,sans-serif;line-height:1.6}
-.wrap{width:min(1080px,100% - 28px);margin:0 auto;padding:28px 0 60px}
-h1{font-size:24px;margin:0 0 6px}
-p.sub{color:var(--mut);margin:0 0 20px;font-size:14.5px}
-input{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--txt);font-size:15px;font-family:inherit;margin-bottom:16px}
-table{width:100%;border-collapse:collapse;font-size:14.5px}
-th,td{text-align:right;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
-th{color:var(--gold);font-size:13px;font-weight:700;position:sticky;top:0;background:var(--bg)}
+.wrap{width:min(1100px,100% - 24px);margin:0 auto;padding:24px 0 60px}
+h1{font-size:23px;margin:0 0 6px}
+p.sub{color:var(--mut);margin:0 0 14px;font-size:14px;max-width:760px}
+.lgs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.lg{font-size:12.5px;padding:5px 10px;border-radius:999px;border:1px solid var(--line);color:var(--mut)}
+.lg b{color:var(--txt)}
+input{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--txt);font-size:15px;font-family:inherit;margin-bottom:14px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:right;padding:10px 7px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{color:var(--gold);font-size:12.5px;font-weight:700;position:sticky;top:0;background:var(--bg);z-index:2}
+td.ix{color:#6c6c78;font-variant-numeric:tabular-nums;width:34px}
 td.n{font-weight:700}
 td.n a{color:#f4f4f6}
 td.n a:hover{color:var(--gold)}
-td.ph{color:var(--mut);font-variant-numeric:tabular-nums}
-td.rt small{color:var(--mut)}
-a.go{display:inline-block;background:linear-gradient(135deg,var(--red),#b3101e);color:#fff;padding:6px 14px;border-radius:999px;font-size:13px;font-weight:700;text-decoration:none}
-@media(max-width:640px){th:nth-child(5),td:nth-child(5),th:nth-child(2),td:nth-child(2){display:none}th,td{padding:10px 5px;font-size:13.5px}td.n{max-width:150px}}
+td.cat,td.ar{color:#b9b9c4;font-size:13px}
+td.ph{color:var(--mut);font-variant-numeric:tabular-nums;white-space:nowrap;font-size:13px}
+.chip{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:700;white-space:nowrap}
+.g1{background:rgba(225,29,46,.16);color:#ff8b95;border-color:rgba(225,29,46,.5)}
+.g2{background:rgba(245,183,44,.14);color:#f5b72c;border-color:rgba(245,183,44,.45)}
+.g3{background:rgba(255,255,255,.06);color:#a3a3ae;border-color:var(--line)}
+.g4{background:rgba(31,168,85,.13);color:#4fd07f;border-color:rgba(31,168,85,.4)}
+a.go{display:inline-block;background:linear-gradient(135deg,var(--red),#b3101e);color:#fff;padding:6px 13px;border-radius:999px;font-size:12.5px;font-weight:700;white-space:nowrap}
+@media(max-width:700px){
+ th:nth-child(3),td:nth-child(3){display:none}
+ th,td{padding:9px 5px;font-size:13px}
+ td.n{max-width:150px}
+ td.ix{width:24px;font-size:12px}
+}
+@media(max-width:430px){
+ th:nth-child(4),td:nth-child(4){display:none}
+ td.ph{font-size:12px}
+}
 </style>
 </head>
 <body>
 <div class="wrap">
- <h1>النسخ التجريبية</h1>
- <p class="sub">${rows.length} صفحة. كل رابط بيفتح نسخة بالمكان والمنطقة ورقم واتساب بتاع المكان. الصفحات دي <b>noindex</b> ومش هتظهر في جوجل.</p>
+ <h1>النسخ التجريبية — ${rows.length} مكان</h1>
+ <p class="sub">مرتبة بالأولوية: الأول اللي مفيش له موقع خالص، وبعده اللي عنده صفحة سوشيال بس، وبعده اللي مش معروف، وأخيرا اللي عنده موقع. جوه كل مجموعة الترتيب زي ملف البيانات. كل رابط بيفتح نسخة بالمكان والمنطقة ورقمه. كل الصفحات <b>noindex</b> ومش هتظهر في جوجل.</p>
+ <div class="lgs">${legend}</div>
  <input id="q" placeholder="ابحث بالاسم أو المنطقة أو النوع..." oninput="f()">
- <table id="t"><thead><tr><th>الاسم</th><th>النوع</th><th>المنطقة</th><th>التليفون</th><th>التقييم</th><th></th></tr></thead>
+ <table id="t"><thead><tr><th>#</th><th>الاسم</th><th>النوع</th><th>المنطقة</th><th>التليفون</th><th>الحالة</th><th></th></tr></thead>
  <tbody>
 ${tr}
  </tbody></table>
@@ -663,35 +738,55 @@ function f(){var q=document.getElementById('q').value.trim();var rows=document.q
 
 /* ---------- main ---------- */
 
+function groupOf(lead) {
+  const hay = [lead.notes, lead.website_url, lead.source_url, lead.address, lead.name]
+    .filter(Boolean).join(' ').toLowerCase();
+  const hasSocial = /facebook|fb\.com|instagram|insta/.test(hay);
+  if (lead.has_website === true) return 4;          // already has a site: pitch last
+  if (lead.has_website === false) return hasSocial ? 2 : 1; // 2 = social page only
+  return 3;                                          // unknown
+}
+
 function main() {
   const inFile = process.argv[2] || 'leads.json';
   const outDir = process.argv[3] || 'out';
   const leads = JSON.parse(fs.readFileSync(inFile, 'utf8'));
   if (!Array.isArray(leads)) throw new Error('leads file must be a JSON array');
 
-  const seen = new Map();
+  const taken = new Set();
   const rows = [];
+  const slugMap = {};
   for (let i = 0; i < leads.length; i++) {
     const lead = leads[i];
     if (!lead || !lead.name) { console.warn(`skip lead ${i}: no name`); continue; }
-    let slug = slugify(lead, i);
-    const n = (seen.get(slug) || 0) + 1;
-    seen.set(slug, n);
-    if (n > 1) slug = `${slug}-${n}`;
     const cat = pickCategory(lead);
     lead._waMsg = cat.wa;
+
+    let slug = slugify(lead, i);
+    if (taken.has(slug)) slug = slugify({ name: lead.name + ' ' + (lead.area || '') }, i);
+    let n = 1;
+    const base = slug;
+    while (taken.has(slug)) { n += 1; slug = `${base}-${n}`; }
+    taken.add(slug);
+    if (lead.id) slugMap[lead.id] = slug;
 
     const dir = path.join(outDir, 'sites', slug);
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(path.join(dir, 'index.html'), page(lead, cat, slug));
-    rows.push({ slug, lead, phone: lead.phone || lead.whatsapp || '' });
+    rows.push({ slug, lead, cat, phone: lead.phone || lead.whatsapp || '', group: groupOf(lead), idx: i });
   }
+
+  // priority order: group first, then the order they came in the file
+  rows.sort((a, b) => (a.group - b.group) || (a.idx - b.idx));
 
   fs.writeFileSync(path.join(outDir, 'index.html'), indexPage(rows));
   fs.writeFileSync(path.join(outDir, 'robots.txt'), 'User-agent: *\nDisallow: /\n');
   fs.writeFileSync(path.join(outDir, 'leads.used.json'), JSON.stringify(leads, null, 2));
+  fs.writeFileSync(path.join(outDir, 'slugs.json'), JSON.stringify(slugMap, null, 1));
+  const byGroup = rows.reduce((m, r) => (m[r.group] = (m[r.group] || 0) + 1, m), {});
   console.log(`built ${rows.length} pages -> ${outDir}`);
-  console.log(rows.map((r) => `  /sites/${r.slug}/  ${r.lead.name}`).join('\n'));
+  console.log('groups', JSON.stringify(byGroup));
+  console.log(rows.slice(0, 6).map((r) => `  ${r.group} /sites/${r.slug}/  ${r.lead.name}`).join('\n'));
 }
 
 main();
