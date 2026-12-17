@@ -25,29 +25,29 @@ const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</
 
 const card = (lead, cat) => `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <style>
+@font-face{font-family:'Almarai';font-weight:400;src:url("../assets/fonts/almarai-400-ar.woff2") format("woff2")}
+@font-face{font-family:'Almarai';font-weight:700;src:url("../assets/fonts/almarai-700-ar.woff2") format("woff2")}
+@font-face{font-family:'Almarai Latin';font-weight:400;src:url("../assets/fonts/almarai-400-latin.woff2") format("woff2")}
+@font-face{font-family:'Almarai Latin';font-weight:700;src:url("../assets/fonts/almarai-700-latin.woff2") format("woff2")}
 *{box-sizing:border-box;margin:0;padding:0}
-html{overflow:hidden}
-html,body{overflow:hidden}body{width:1200px;height:630px;background:#0b0b0d;color:#f4f4f6;font-family:"Segoe UI","Noto Sans Arabic",Tahoma,sans-serif;overflow:hidden;position:relative}
-.grid{position:absolute;inset:0;background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:40px 40px}
-.glow{position:absolute;width:900px;height:900px;border-radius:50%;background:radial-gradient(circle,#ff2d3f55,transparent 60%);left:-260px;top:40px}
-.glow2{position:absolute;width:760px;height:760px;border-radius:50%;background:radial-gradient(circle,#e11d2e33,transparent 65%);right:-300px;top:-360px}
-.wrap{position:relative;height:100%;padding:64px 72px;display:flex;flex-direction:column;justify-content:space-between}
-.pill{display:inline-block;border-inline-start:6px solid #e11d2e;background:#e11d2e22;border:1px solid #e11d2e88;color:#ff8b95;padding:8px 18px;border-radius:999px;font-size:22px;font-weight:700}
-h1{font-size:74px;line-height:1.15;margin:22px 0 14px;letter-spacing:-1px;max-width:800px}
-p{color:#a3a3ae;font-size:28px;max-width:760px}
-.foot{display:flex;align-items:center;justify-content:space-between;border-top:1px solid #26262e;padding-top:22px;font-size:22px;color:#8b8b96}
-.foot b{color:#f5b72c;margin:0 7px}
-.car{position:absolute;left:60px;bottom:130px;width:420px;opacity:.95}
+html,body{overflow:hidden}
+body{width:1200px;height:630px;background:#FAF8F5;color:#14161A;font-family:'Almarai','Almarai Latin',system-ui,Tahoma,sans-serif}
+.wrap{height:100%;padding:62px 76px 54px;display:flex;flex-direction:column;justify-content:space-between}
+.mid{flex:1;display:flex;flex-direction:column;justify-content:center;padding-bottom:10px}
+.kicker{display:flex;align-items:center;gap:14px;font-size:23px;font-weight:700;color:#5C6169}
+.dot{width:11px;height:11px;border-radius:50%;background:#0F7A52;flex:0 0 auto}
+h1{font-size:72px;line-height:1.16;font-weight:700;max-width:1000px;overflow-wrap:break-word}
+.sub{font-size:27px;color:#5C6169;margin-top:16px;max-width:900px}
+.foot{border-top:1px solid #E5E1D9;padding-top:20px;font-size:21px;color:#5C6169}
+.foot b{color:#14161A;font-weight:700}
 </style></head><body>
-<div class="grid"></div><div class="glow"></div><div class="glow2"></div>
-<svg class="car" viewBox="0 0 640 440"><g fill="none" stroke="#f4f4f6" stroke-opacity=".92" stroke-width="7" stroke-linejoin="round"><path d="M74 300C74 276 88 266 112 262L152 256C176 212 214 192 262 192H386C430 192 462 212 486 256L528 262C552 266 566 276 566 300Z"/><circle cx="180" cy="300" r="34"/><circle cx="470" cy="300" r="34"/></g><g fill="none" stroke="#e11d2e" stroke-width="7" stroke-linecap="round"><path d="M70 372h44M70 392h68"/></g></svg>
 <div class="wrap">
- <div>
-  <span class="pill">${esc(lead.area || 'القاهرة')}${lead.category ? ' · ' + esc(lead.category) : ''}</span>
-  <h1>${esc(lead.name)}</h1>
-  <p>${esc(cat.sub)}</p>
+ <div class="mid">
+  <div class="kicker"><span class="dot"></span>${esc(lead.area || 'القاهرة')} · ${esc(cat.label)}</div>
+  <h1 style="margin-top:26px">${esc(lead.name)}</h1>
+  <div class="sub">${esc(cat.sub)}</div>
  </div>
- <div class="foot"><span>نموذج تجريبي · تصميم <b>كريم طارق</b> · 01000889309</span><span>${esc(cat.label)}</span></div>
+ <div class="foot">نموذج تجريبي · تصميم <b>كريم طارق</b> · <span dir="ltr">0100 088 9309</span></div>
 </div>
 </body></html>`;
 
@@ -101,7 +101,7 @@ function main() {
   });
 
   (async () => {
-    const CONC = 6;
+    const CONC = 8;
     let done = 0;
     for (let i = 0; i < jobs.length; i += CONC) {
       await Promise.all(jobs.slice(i, i + CONC).map(shoot));
